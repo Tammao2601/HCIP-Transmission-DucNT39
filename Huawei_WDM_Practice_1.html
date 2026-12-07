@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huawei WDM/OTN – Practice 1</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#eef1f8; --card:#fff; --ink:#1c2333; --muted:#61708d;
+  --line:#dbe2ee; --brand:#5a6ee0; --brand-dk:#4557c4;
+  --ok:#1f9254; --ok-bg:#e6f6ed; --bad:#c62d42; --bad-bg:#fdeaec;
+  --warn:#b7791f; --warn-bg:#fdf6e3;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.55;padding:16px}
+.app{max-width:1280px;margin:0 auto;background:var(--card);border-radius:14px;
+  box-shadow:0 8px 30px rgba(28,35,51,.12);overflow:hidden}
+
+header{background:linear-gradient(135deg,#5a6ee0,#7d55c7);color:#fff;padding:22px 28px}
+header h1{font-size:1.5rem;letter-spacing:-.01em}
+header p{opacity:.9;font-size:.9rem;margin-top:3px}
+
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  padding:14px 20px;background:#f6f8fc;border-bottom:1px solid var(--line)}
+.bar label{font-size:.82rem;font-weight:600;color:var(--muted)}
+select,input[type=text]{padding:8px 11px;border:1px solid var(--line);border-radius:8px;
+  font-size:.9rem;font-family:inherit;background:#fff;color:var(--ink)}
+select:focus,input:focus{outline:2px solid var(--brand);outline-offset:-1px;border-color:transparent}
+.btn{border:0;border-radius:8px;padding:9px 15px;font-size:.88rem;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:.15s}
+.btn-p{background:var(--brand);color:#fff}
+.btn-p:hover{background:var(--brand-dk)}
+.btn-o{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-o:hover{border-color:var(--brand);color:var(--brand)}
+.btn-d{background:var(--bad);color:#fff}
+.btn-d:hover{filter:brightness(.92)}
+.spacer{margin-left:auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 12px;
+  text-align:center;min-width:72px}
+.chip .k{font-size:.68rem;color:var(--muted);font-weight:600;text-transform:uppercase;
+  letter-spacing:.04em}
+.chip .v{font-size:1.05rem;font-weight:700;color:var(--brand)}
+.chip.ok .v{color:var(--ok)} .chip.bad .v{color:var(--bad)}
+
+.wrap{display:flex;min-height:560px}
+aside{width:290px;flex-shrink:0;border-right:1px solid var(--line);background:#f9fafd;
+  display:flex;flex-direction:column;max-height:78vh}
+aside.hide{display:none}
+.aside-h{padding:11px 14px;font-size:.8rem;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line)}
+.qlist{overflow-y:auto;padding:8px}
+.qi{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;margin-bottom:5px;
+  border-radius:8px;cursor:pointer;font-size:.83rem;border:1px solid transparent;
+  transition:.12s;background:#fff}
+.qi:hover{border-color:var(--brand);background:#f2f4fe}
+.qi.cur{background:var(--brand);color:#fff;border-color:var(--brand)}
+.qi.cur .qn{background:rgba(255,255,255,.25);color:#fff}
+.qn{flex-shrink:0;width:26px;height:22px;border-radius:6px;background:#eceffa;
+  color:var(--muted);font-weight:700;font-size:.72rem;display:flex;align-items:center;
+  justify-content:center}
+.qi.right{background:var(--ok-bg);border-color:#a8dcbf}
+.qi.right .qn{background:var(--ok);color:#fff}
+.qi.wrong{background:var(--bad-bg);border-color:#f2b8c0}
+.qi.wrong .qn{background:var(--bad);color:#fff}
+.qi.cur.right,.qi.cur.wrong{background:var(--brand);color:#fff;border-color:var(--brand)}
+.qt{flex:1;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dot{flex-shrink:0;width:7px;height:7px;border-radius:50%;margin-top:7px;background:transparent}
+.qi.seen .dot{background:var(--warn)}
+
+main{flex:1;padding:26px 32px;min-width:0}
+.pbar{height:5px;background:#e6eaf5;border-radius:99px;overflow:hidden;margin-bottom:20px}
+.pfill{height:100%;background:linear-gradient(90deg,var(--brand),#7d55c7);transition:width .25s}
+
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  flex-wrap:wrap;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.qnum{font-size:1.15rem;font-weight:700;color:var(--brand)}
+.qsub{font-size:.78rem;color:var(--muted);font-weight:500}
+.tag{background:#eceffa;color:var(--brand-dk);padding:4px 12px;border-radius:99px;
+  font-size:.76rem;font-weight:600}
+.pill{display:inline-block;background:var(--warn-bg);color:var(--warn);border:1px solid #f0dfae;
+  padding:3px 10px;border-radius:99px;font-size:.74rem;font-weight:700;margin-left:8px}
+
+.qtext{font-size:1.02rem;font-weight:500;margin-bottom:16px;white-space:pre-wrap}
+.exhibit{margin:14px 0;padding:10px;background:#f6f8fc;border:1px solid var(--line);
+  border-radius:10px}
+.exhibit img{max-width:100%;height:auto;display:block;border-radius:6px;cursor:zoom-in}
+.exhibit .cap{font-size:.72rem;color:var(--muted);font-weight:600;margin-bottom:6px;
+  text-transform:uppercase;letter-spacing:.04em}
+
+.opts{display:grid;gap:9px;margin-bottom:20px}
+.opt{display:flex;gap:11px;align-items:flex-start;padding:13px 15px;border:1px solid var(--line);
+  border-radius:10px;cursor:pointer;background:#fff;transition:.13s}
+.opt:hover{border-color:var(--brand);background:#f7f8ff}
+.opt input{margin-top:3px;flex-shrink:0;cursor:pointer;width:16px;height:16px;
+  accent-color:var(--brand)}
+.opt .ol{font-weight:700;flex-shrink:0}
+.opt .ot{flex:1;min-width:0}
+.opt .ot img{max-width:100%;height:auto;border-radius:6px;display:block;cursor:zoom-in}
+.opt.picked{border-color:var(--brand);background:#f2f4fe}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.tick{font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:99px;
+  flex-shrink:0;align-self:center}
+.tick.g{background:var(--ok);color:#fff}
+.tick.r{background:var(--bad);color:#fff}
+
+.acts{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.result{padding:15px 17px;border-radius:10px;margin-bottom:18px;font-size:.92rem}
+.result.g{background:var(--ok-bg);border:1px solid #a8dcbf}
+.result.r{background:var(--bad-bg);border:1px solid #f2b8c0}
+.result.n{background:#f6f8fc;border:1px solid var(--line)}
+.result b{font-weight:700}
+.result .hd{font-weight:700;margin-bottom:5px;font-size:1rem}
+.result.g .hd{color:var(--ok)} .result.r .hd{color:var(--bad)}
+
+.nav{display:flex;gap:11px;padding-top:16px;border-top:1px solid var(--line)}
+.nav .btn{flex:1;padding:11px}
+.nav .btn:disabled{opacity:.4;cursor:not-allowed}
+
+.empty{text-align:center;padding:70px 20px;color:var(--muted)}
+
+#lb{position:fixed;inset:0;background:rgba(15,20,35,.9);display:none;align-items:center;
+  justify-content:center;z-index:99;padding:24px;cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
+
+  .exp{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);color:var(--ink);line-height:1.6}
+footer{padding:14px 20px;background:#f6f8fc;border-top:1px solid var(--line);
+  font-size:.8rem;color:var(--muted);text-align:center}
+
+@media(max-width:900px){
+  body{padding:0}
+  .app{border-radius:0}
+  .wrap{flex-direction:column}
+  aside{width:100%;max-height:230px;border-right:0;border-bottom:1px solid var(--line)}
+  main{padding:18px}
+  .spacer{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Huawei WDM/OTN &mdash; Practice 1</h1>
+    <p>55 câu hỏi &bull; 1 đáp án / nhiều đáp án / Đúng-Sai &bull; kèm giải thích tiếng Việt</p>
+  </header>
+
+  <div class="bar">
+    <button class="btn btn-p" id="tgl">&#9776; Danh s&aacute;ch c&acirc;u h&#7887;i</button>
+    <div><label for="tf">Ch&#7911; &#273;&#7873;</label>
+      <select id="tf"><option value="">T&#7845;t c&#7843;</option></select></div>
+    <div><label for="sf">T&igrave;m</label>
+      <input type="text" id="sf" placeholder="t&#7915; kho&aacute;..." size="16"></div>
+    <div><label for="mf">Hi&#7875;n th&#7883;</label>
+      <select id="mf">
+        <option value="all">T&#7845;t c&#7843;</option>
+        <option value="unanswered">Ch&#432;a l&agrave;m</option>
+        <option value="wrong">L&agrave;m sai</option>
+        <option value="multi">Nhiều đáp án</option>
+        <option value="key">Đã sửa theo key</option>
+      </select></div>
+    <div class="spacer chips">
+      <div class="chip"><div class="k">C&acirc;u</div><div class="v" id="cPos">1/55</div></div>
+      <div class="chip ok"><div class="k">&#272;&uacute;ng</div><div class="v" id="cOk">0</div></div>
+      <div class="chip bad"><div class="k">Sai</div><div class="v" id="cBad">0</div></div>
+      <div class="chip"><div class="k">T&#7927; l&#7879;</div><div class="v" id="cPct">0%</div></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <aside id="side">
+      <div class="aside-h" id="sideH">55 câu hỏi</div>
+      <div class="qlist" id="qlist"></div>
+    </aside>
+    <main>
+      <div class="pbar"><div class="pfill" id="pf"></div></div>
+      <div id="stage"></div>
+    </main>
+  </div>
+
+  <footer>M&#7865;o: b&#7845;m ph&iacute;m &#8592; &#8594; &#273;&#7875; chuy&#7875;n c&acirc;u, ph&iacute;m A&ndash;D &#273;&#7875; ch&#7885;n &#273;&aacute;p &aacute;n, Enter &#273;&#7875; ki&#7875;m tra. Ti&#7871;n &#273;&#7897; &#273;&#432;&#7907;c l&#432;u t&#7921; &#273;&#7897;ng.</footer>
+</div>
+<div id="lb"><img id="lbi" alt=""></div>
+
+<script>
+const Q = [{"n": 1, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following is not a condition for PW APS switching?", "options": [{"l": "A", "t": "The board software is faulty."}, {"l": "B", "t": "MPLS_PW_SF"}, {"l": "C", "t": "Cold reset of the board"}, {"l": "D", "t": "Board Warm Reset"}], "correct": "D", "exp": "PW APS chỉ chuyển mạch khi dịch vụ trên PW làm việc bị gián đoạn: PW có lỗi (MPLS_PW_SF), board bị cold reset hoặc board bị lỗi phần mềm/phần cứng. Warm reset chỉ khởi động lại phần mềm điều khiển, không làm mất lưu lượng (forwarding plane vẫn chạy) nên không kích hoạt PW APS.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 2, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "In a WDM system, the OSNR decreases to some extent after a certain distance is transmitted. Which of the following is the main reason?", "options": [{"l": "A", "t": "The fiber attenuation is too large."}, {"l": "B", "t": "Multiplexer/Demultiplexer Board"}, {"l": "C", "t": "EDFA Usage"}, {"l": "D", "t": "No new optical fiber is used."}], "correct": "C", "exp": "Mỗi bộ khuếch đại EDFA sinh ra nhiễu ASE (Amplified Spontaneous Emission) và nhiễu này cộng dồn qua từng chặng. Vì vậy OSNR giảm dần theo số EDFA trên tuyến. Suy hao sợi quang chỉ làm giảm công suất, có thể bù lại được; nguyên nhân chính làm giảm OSNR là nhiễu ASE.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 3, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following paths is irrelevant to client-side service?", "options": [{"l": "A", "t": "OCh"}, {"l": "B", "t": "OSC"}, {"l": "C", "t": "Client"}, {"l": "D", "t": "ODUk"}], "correct": "B", "exp": "OSC (Optical Supervisory Channel) là kênh giám sát riêng (thường là bước sóng 1510 nm) dùng để truyền thông tin quản lý/ECC giữa các NE. Kênh này không mang dịch vụ khách hàng. Các trail Client, ODUk và OCh đều nằm trong phân cấp mang dịch vụ.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 4, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "For a 10G OTU board, the receive optical module uses a PIN module. Which of the following is the receive optical power within the normal receive optical range of the board?", "options": [{"l": "A", "t": "-9 dBm"}, {"l": "B", "t": "-19 dBm"}, {"l": "C", "t": "9 dBm"}, {"l": "D", "t": "19 dBm"}], "correct": "A", "exp": "Module thu PIN 10G thường có dải thu khoảng -14 dBm đến 0 dBm (độ nhạy ~ -14 dBm, mức quá tải ~ 0 dBm). -9 dBm nằm trong dải này. -19 dBm thấp hơn độ nhạy (mức này dành cho module APD), còn +9/+19 dBm vượt mức quá tải và có thể làm hỏng module.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 5, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "How many M40+D40 groups are required to groom local services to four directions in the colored & directioned scenario of 4-degree ROADM?", "options": [{"l": "A", "t": "1"}, {"l": "B", "t": "2"}, {"l": "C", "t": "4"}, {"l": "D", "t": "9"}], "correct": "C", "exp": "Trong kiến trúc colored & directioned, mỗi cổng add/drop gắn cố định với một hướng (direction) và một bước sóng (color). Để add/drop dịch vụ nội hạt cho cả 4 hướng thì mỗi hướng cần một bộ M40+D40 riêng, tức là cần 4 bộ.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 6, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following statements about the PM_BIP8 alarm is incorrect?", "options": [{"l": "A", "t": "The PM_BIP8_DEG is an alarm indicating that the signals in the PM section at the ODU layer degrade."}, {"l": "B", "t": "The PM_BIP8_SD is an alarm indicating that the signals in the PM section at the OTU layer degrade."}, {"l": "C", "t": "The PM_BIP8_OVER is an alarm indicating excessive PM bit errors at the ODU layer."}], "correct": "B", "exp": "PM (Path Monitoring) là phần mào đầu của tầng ODUk, nên tất cả cảnh báo PM_BIP8_xx đều thuộc tầng ODU. Cảnh báo BIP8 của tầng OTU là SM_BIP8_xx (Section Monitoring). Vì vậy câu B nói 'OTU layer' là sai.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 7, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following statements about extended ECC is incorrect?", "options": [{"l": "A", "t": "Extended ECC can be automatically extended or specified."}, {"l": "B", "t": "Automatic extended ECC indicates that the Ethernet ports on two NEs are connected through straight-through cables."}, {"l": "C", "t": "Extended ECC in specified mode indicates that the server and client need to be specified."}, {"l": "D", "t": "Automatic extended ECC can be enabled on a maximum of four/8 NEs. In the specified extended ECC mode, each server can connect to a maximum of three/7 clients."}], "correct": "D", "exp": "Theo đáp án khóa học, D là câu sai. Các giới hạn trong D (tối đa 4/8 NE ở chế độ tự động, mỗi server tối đa 3/7 client) không khớp với tài liệu Huawei. B được coi là đúng: ở chế độ tự động, các cổng Ethernet của NE nối với nhau bằng cáp thẳng (qua hub/switch, hoặc nối trực tiếp vì cổng tự nhận MDI/MDIX).", "conf": "Đáp án khóa học", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 8, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "The MAC address consists of 64 bits and is globally unique. Which of the following is the meaning of the MAC address with all 1s bit?", "options": [{"l": "A", "t": "Unicast address"}, {"l": "B", "t": "Double-click the address."}, {"l": "C", "t": "Multicast address"}, {"l": "D", "t": "Broadcast address"}], "correct": "C", "exp": "Theo đáp án khóa học là C (Multicast). Địa chỉ MAC toàn bit 1 (FF-FF-FF-FF-FF-FF) có bit I/G = 1, tức về bản chất là địa chỉ nhóm (multicast). Broadcast chỉ là một trường hợp đặc biệt của multicast. Theo chuẩn IEEE, đáp án chuẩn xác nhất vẫn là broadcast, nhưng khi thi thì chọn C theo key. (Đề cũng ghi sai: địa chỉ MAC dài 48 bit, không phải 64 bit.)", "conf": "Đáp án khóa học", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 9, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "According to the ITU-T G.692, the allowed signal frequency is based on the reference frequency and the channel spacing can be 100 GHz, 50 GHz, or 25 GHz. (Which is the reference frequency?)", "options": [{"l": "A", "t": "192.10 THz"}, {"l": "B", "t": "193.10 THz"}, {"l": "C", "t": "194.10 THz"}, {"l": "D", "t": "196.00 THz"}], "correct": "B", "exp": "Lưới tần số ITU-T G.692/G.694.1 lấy tần số tham chiếu (anchor) 193.1 THz (~1552.52 nm). Các kênh được đặt tại 193.1 THz ± n × khoảng cách kênh (100/50/25 GHz).", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 10, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "What is the maximum VC12 service capacity of an STM-4 bidirectional MSP ring formed by four NEs?", "options": [{"l": "A", "t": "1008"}, {"l": "B", "t": "504"}, {"l": "C", "t": "252"}, {"l": "D", "t": "63"}], "correct": "B", "exp": "Vòng MSP hai chiều (2 sợi): dung lượng tối đa = M × (STM-N/2), với M là số NE. Một STM-4 có 4 × 63 = 252 VC12, nửa dùng làm bảo vệ nên còn 126 VC12. Với 4 NE: 4 × 126 = 504 VC12 (khi lưu lượng chỉ đi giữa các NE kề nhau).", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 11, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "How many VLANs can QinQ provide?", "options": [{"l": "A", "t": "4095 * 4095"}, {"l": "B", "t": "4096 * 1024"}, {"l": "C", "t": "4096"}, {"l": "D", "t": "1024 * 1024"}], "correct": "A", "exp": "QinQ xếp chồng hai thẻ VLAN 802.1Q (S-VLAN ngoài + C-VLAN trong), mỗi thẻ có 12 bit VLAN ID. Theo cách tính trong tài liệu Huawei thì số VLAN là khoảng 4095 × 4095 (thực tế dùng được 4094 × 4094 vì VLAN 0 và 4095 được dành riêng). Trong các phương án, A là đáp án đúng.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 12, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following statements about the internal port attributes of an Ethernet board is incorrect?", "options": [{"l": "A", "t": "For the ingress port with the access attribute, if the input data carries a VLAN ID, the data is discarded."}, {"l": "B", "t": "For the ingress port with the Tag Aware attribute, if the input data carries a VLAN ID, the data is transparently transmitted."}, {"l": "C", "t": "For the ingress port with the access attribute, if the input data does not carry the VLAN ID, the data is transparently transmitted."}, {"l": "D", "t": "For the ingress port with the Tag Aware attribute, if the input data does not carry the VLAN ID, the data is discarded."}], "correct": "C", "exp": "Cổng Access: frame có tag thì bị loại bỏ; frame không có tag thì được gắn thêm tag mặc định (PVID), không phải truyền trong suốt. Vì vậy câu C sai. Cổng Tag Aware: frame có tag thì truyền trong suốt, frame không có tag thì bị loại bỏ.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 13, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "When a standard Ethernet frame signal with a length of 64 bytes is transmitted to an Ethernet board and the QinQ function is enabled, what is the actual frame length of the signal inside the board?", "options": [{"l": "A", "t": "64"}, {"l": "B", "t": "84"}, {"l": "C", "t": "68"}, {"l": "D", "t": "80"}], "correct": "B", "exp": "Theo đáp án khóa học là 84 byte. Bên trong board Ethernet của Huawei, frame 64 byte được thêm thẻ QinQ 4 byte và một phần mào đầu nội bộ để xử lý chuyển mạch, nên tổng chiều dài là 84 byte. Lưu ý: nếu tính theo chuẩn trên đường truyền (chỉ thêm S-tag) thì kết quả là 68 byte; câu này hỏi kích thước frame bên trong board.", "conf": "Đáp án khóa học", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 14, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following is a Class B network address of 154.19.2.3 ?", "options": [{"l": "A", "t": "154"}, {"l": "B", "t": "154.19"}, {"l": "C", "t": "154.19. 2"}, {"l": "D", "t": "154.19. 2.3"}], "correct": "B", "exp": "Octet đầu là 154, nằm trong khoảng 128–191 nên đây là địa chỉ lớp B. Lớp B dùng 16 bit (2 octet) đầu làm phần mạng, nên địa chỉ mạng là 154.19 (tức 154.19.0.0/16).", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 15, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "When a user attempts to create a single-station optical cross-connection, the message \"Incorrect fiber/cable direction\" is displayed. Which of the following is the possible cause?", "options": [{"l": "A", "t": "NE and NMS time are not synchronized."}, {"l": "B", "t": "The \"Create Reverse Cross-Connection\" option is not selected during the configuration."}, {"l": "C", "t": "Incorrect physical fiber connection."}, {"l": "D", "t": "Lack of logical fiber between boards"}], "correct": "D", "exp": "Khi tạo cross-connect quang, NMS dựa vào kết nối sợi logic (logical fiber) giữa các board để xác định hướng tín hiệu. Nếu thiếu hoặc tạo sai sợi logic giữa các board thì NMS báo lỗi hướng fiber/cable. NMS không kiểm tra được sợi vật lý, và lệch giờ NE/NMS không gây ra lỗi này.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 16, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following statements about creating fibers in synchronous mode is incorrect?", "options": [{"l": "A", "t": "If the fiber exists on both the NMS and NE sides and the information about the fiber is the same, you do not need to create the fiber."}, {"l": "B", "t": "If there are fibers that are not created on the NMS or NEs, you need to synchronize or create fibers."}, {"l": "C", "t": "The existence of conflicting fibers does not affect the configuration of trails. Therefore, you can ignore the conflicting fibers."}, {"l": "D", "t": "Conflicting fibers refer to fibers that are configured on the NE side and are inconsistent with those on the NMS side."}], "correct": "C", "exp": "Sợi xung đột (dữ liệu trên NE và NMS không khớp nhau) làm cho việc tìm/tạo trail bị sai hoặc thất bại, nên phải xử lý chúng (xóa hoặc đồng bộ). Không thể bỏ qua như câu C nói.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 17, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following server trails is mandatory for creating an OCh trail using the trail method?", "options": [{"l": "A", "t": "ODUk"}, {"l": "B", "t": "OMS"}, {"l": "C", "t": "OTS"}, {"l": "D", "t": "Client"}], "correct": "B", "exp": "Phân cấp trail WDM: Client → ODUk → OTUk → OCh → OMS → OTS. Trail server trực tiếp của OCh là OMS, nên phải có OMS trước khi tạo OCh theo phương pháp trail. ODUk và Client là trail client của OCh, không phải server.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 18, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "When the input optical power of the OAU at the receive end is lower than the nominal optical power, which of the following operations is incorrect?", "options": [{"l": "A", "t": "Adjust the variable optical attenuator before the receive-end amplifier to increase the input optical power of the amplifier."}, {"l": "B", "t": "Set the gain of the OAU so that the output of the OAU reaches the nominal value."}, {"l": "C", "t": "Increase the transmit optical power at the transmit end."}, {"l": "D", "t": "If the input optical power cannot be increased by adjusting the variable attenuator, remove the variable attenuator before the input port of the amplifier."}], "correct": "C", "exp": "Theo đáp án khóa học, C là thao tác sai. Công suất phát của trạm đầu phát đã được đặt theo giá trị danh định cho chặng đó. Tăng công suất phát làm hỏng cân bằng công suất của cả tuyến, dễ gây hiệu ứng phi tuyến và không giải quyết được nguyên nhân ở phía thu. Cách đúng là xử lý ở phía thu: chỉnh VOA (A), bỏ VOA nếu không đủ (D), hoặc đặt gain của OAU để công suất đầu ra đạt giá trị danh định (B).", "conf": "Đáp án khóa học", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 19, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "Which of the following isolation standards is required in the feature test of the multiplexer/demultiplexer?", "options": [{"l": "A", "t": "<20dB"}, {"l": "B", "t": "<25dB"}, {"l": "C", "t": ">20dB"}, {"l": "D", "t": ">25dB"}], "correct": "D", "exp": "Độ cách ly (isolation) giữa các kênh càng lớn càng tốt nên chỉ tiêu phải có dạng '>'. Với kênh liền kề, yêu cầu thường là > 25 dB.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 20, "topicId": 1, "topic": "Single choice (1 đáp án)", "question": "In an Ethernet frame, the length of the Data field is ?", "options": [{"l": "A", "t": "46 - 1500"}, {"l": "B", "t": "46 - 1518"}, {"l": "C", "t": "64 - 1518"}, {"l": "D", "t": "64 - 1500"}], "correct": "A", "exp": "Trường dữ liệu (payload) dài từ 46 đến 1500 byte. Còn 64 đến 1518 byte là kích thước của cả frame (gồm DA 6 + SA 6 + Type 2 + Data + FCS 4).", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 21, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "What is the maximum cross-connection capability provided by a single OptiXtrans E6616/OptiX OSN 1800V Pro subrack?", "options": [{"l": "A", "t": "5.6 TB OTN capacity"}, {"l": "B", "t": "160G SDH higher order capacity and 40G SDH lower order capacity"}, {"l": "C", "t": "2.8T OTN capacity"}, {"l": "D", "t": "160G SDH higher order capacity and 20G SDH lower order capacity"}], "correct": "CD", "exp": "Theo thông số Huawei, một subrack OSN 1800V Pro (E6616) có năng lực cross-connect tập trung tối đa 2.8 Tbit/s cho ODUk, 160 Gbit/s cho SDH bậc cao (VC-4) và 20 Gbit/s cho SDH bậc thấp (VC-12/VC-3). 5.6T và 40G bậc thấp vượt quá thông số của subrack.", "conf": "Trung bình", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 22, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following statements about chromatic dispersion are correct?", "options": [{"l": "A", "t": "The impact of CD in 10G and 40G non-coherent systems must be considered."}, {"l": "B", "t": "CD causes bit errors in the system."}, {"l": "C", "t": "The form of chromatic dispersion is optical pulse broadening."}, {"l": "D", "t": "The essence of chromatic dispersion is that the different frequency (or wavelength) components of the light source have different group velocities."}], "correct": "ABCD", "exp": "Cả 4 câu đều đúng. Tán sắc màu (CD) xảy ra vì các thành phần bước sóng khác nhau truyền với vận tốc nhóm khác nhau (D). Hệ quả là xung quang bị giãn rộng (C), gây nhiễu giữa các ký hiệu (ISI) và lỗi bit (B). Hệ thống 10G/40G không coherent phải bù CD bằng DCM; hệ thống coherent thì bù bằng DSP.", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 23, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following modes does the OptiXtrans E9600/OptiX OSN 9800 support to map client-side services into ODUk signals?", "options": [{"l": "A", "t": "Interleaved mode"}, {"l": "B", "t": "Standard mode"}, {"l": "C", "t": "Sequential mode"}, {"l": "D", "t": "Timeslot mode"}], "correct": "BD", "exp": "Theo đáp án khóa học, E9600/OSN 9800 có hai chế độ ánh xạ dịch vụ client vào ODUk: Standard mode (ánh xạ chuẩn theo G.709) và Timeslot mode (ánh xạ theo timeslot, gán dịch vụ vào các tributary slot của ODUk/ODUflex). Interleaved mode là chế độ của các board OTU thế hệ cũ, không áp dụng ở đây.", "conf": "Đáp án khóa học", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 24, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following statements about 80-channel OTM sites are incorrect?", "options": [{"l": "A", "t": "Supports the add, drop, and pass-through functions of services."}, {"l": "B", "t": "When the ST2 board works with the SFIU board, it can transmit the IEEE 1588v2 clock."}, {"l": "C", "t": "Receive and transmit amplifier boards are installed between the M40V/D40 and ITL boards."}, {"l": "D", "t": "The ITL board combines 40 odd wavelengths and 40 even wavelengths at the transmit end and separates them at the receive end."}], "correct": "AC", "exp": "A sai: OTM là trạm đầu cuối, chỉ add/drop, không có pass-through (pass-through là chức năng của OADM/ROADM). C sai: thứ tự trong trạm là M40V/D40 → ITL → OA (OBU/OPU) → FIU, tức bộ khuếch đại nằm giữa ITL và FIU chứ không nằm giữa M40V/D40 và ITL. B và D đúng.", "conf": "Trung bình", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 25, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "In a WDM system, there are four key technologies: light source technology, optical multiplexing and demultiplexing technology, ( ) and ( )?", "options": [{"l": "A", "t": "Optical Amplifier Technology"}, {"l": "B", "t": "Optical supervisory technology"}, {"l": "C", "t": "Overhead processing technology"}, {"l": "D", "t": "Optical detection technology"}], "correct": "AB", "exp": "Bốn công nghệ then chốt của WDM là: nguồn quang, ghép/tách bước sóng, khuếch đại quang (EDFA/Raman) và giám sát quang (OSC).", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 26, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following are relevant to BIP-8?", "options": [{"l": "A", "t": "OTUk_LOF"}, {"l": "B", "t": "Bit Error Performance Monitoring"}, {"l": "C", "t": "OTUk_DEG"}, {"l": "D", "t": "OTUk_EXC"}], "correct": "BCD", "exp": "BIP-8 dùng để giám sát lỗi bit (B). Khi lỗi BIP-8 vượt ngưỡng thì sinh cảnh báo suy giảm OTUk_DEG hoặc lỗi quá mức OTUk_EXC. OTUk_LOF là cảnh báo mất khung, được phát hiện qua FAS (OA1/OA2), không liên quan đến BIP-8.", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 27, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following external factors may cause abnormal optical power?", "options": [{"l": "A", "t": "Crossed pairs of fiber"}, {"l": "B", "t": "Optical fiber aging."}, {"l": "C", "t": "The optical cable is bent."}, {"l": "D", "t": "The contamenated connector."}], "correct": "ABCD", "exp": "Cả 4 đều là yếu tố bên ngoài (không phải do board) gây công suất quang bất thường: đấu chéo/nhầm sợi, sợi bị lão hóa làm suy hao tăng, cáp bị uốn cong quá bán kính cho phép, đầu connector bị bẩn.", "conf": "Trung bình", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 28, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following are not non-linear effects?", "options": [{"l": "A", "t": "FWM"}, {"l": "B", "t": "SRS"}, {"l": "C", "t": "PMD"}, {"l": "D", "t": "CD"}], "correct": "CD", "exp": "PMD (tán sắc mode phân cực) và CD (tán sắc màu) là hiệu ứng tuyến tính, không phụ thuộc vào công suất. FWM (trộn bốn sóng) và SRS (tán xạ Raman kích thích) là hiệu ứng phi tuyến.", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 29, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "When the network is running, the optical cable on the working route is cut. As a result, ODUk SNCP switching is triggered to the protection channel. After the optical cable fault is rectified, the service cannot be automatically restored to the working channel. Which of the following are possible causes?", "options": [{"l": "A", "t": "When the working channel is normal, services can be switched back from the protection channel to the working channel only after the WTR time is delayed."}, {"l": "B", "t": "Lockout switching or forced switching is manually executed."}, {"l": "C", "t": "Set the revertive mode of the protection group to non-revertive."}, {"l": "D", "t": "Bit errors occur on the protection channel."}], "correct": "ABC", "exp": "Theo đáp án khóa học là A, B, C. (A) Hết lỗi rồi nhưng phải chờ hết thời gian WTR mới quay về; trong thời gian này dịch vụ chưa trở lại kênh làm việc, nên cũng được tính là một nguyên nhân. (B) Có lệnh lockout/forced switch do người vận hành thực hiện. (C) Nhóm bảo vệ đặt ở chế độ không phục hồi (non-revertive). (D) Lỗi bit trên kênh bảo vệ không ngăn việc quay về, mà ngược lại còn khiến dịch vụ dễ chuyển về kênh làm việc hơn.", "conf": "Đáp án khóa học", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 30, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following are the advantages of WDM?", "options": [{"l": "A", "t": "The system is easy to upgrade, and the existing investment can be protected to the maximum extent."}, {"l": "B", "t": "It can replace the SDH equipment."}, {"l": "C", "t": "Ultra-large capacity, \"transparent\" data transmission"}, {"l": "D", "t": "Compatible with future all-optical switching networks"}], "correct": "ACD", "exp": "WDM có dung lượng rất lớn, truyền trong suốt mọi loại tín hiệu, dễ nâng cấp (tận dụng sợi quang sẵn có) và tương thích với mạng chuyển mạch toàn quang. WDM không thay thế được SDH; nó mang SDH làm dịch vụ client.", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 31, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following are the conditions for triggering LAG static aggregation protection?", "options": [{"l": "A", "t": "Port priority change"}, {"l": "B", "t": "System Priority Change"}, {"l": "C", "t": "Port working mode change"}, {"l": "D", "t": "The working port is faulty."}], "correct": "ABCD", "exp": "LAG tĩnh (static, có LACP) chọn lại cổng hoạt động khi: cổng làm việc bị lỗi, priority của cổng thay đổi, priority hệ thống thay đổi, hoặc chế độ làm việc của cổng (tốc độ/duplex) thay đổi khiến cổng không còn đủ điều kiện aggregate.", "conf": "Trung bình", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 32, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "What are the OAM components of MPLS-TP?", "options": [{"l": "A", "t": "ME: maintenance entity"}, {"l": "B", "t": "MEG and ME group"}, {"l": "C", "t": "MEP, MEG End Point, MEG group End Point"}, {"l": "D", "t": "MIP, MEG intermediate point, MEG intermediate point"}], "correct": "ABCD", "exp": "Các thành phần OAM của MPLS-TP (RFC 6371) gồm: ME (Maintenance Entity), MEG (ME Group), MEP (MEG End Point, điểm đầu cuối gửi/nhận gói OAM) và MIP (MEG Intermediate Point, điểm trung gian).", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 33, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following are the basic components of the WDM system structure?", "options": [{"l": "A", "t": "OMU"}, {"l": "B", "t": "OTU"}, {"l": "C", "t": "OA"}, {"l": "D", "t": "OSU"}], "correct": "ABC", "exp": "Theo đáp án khóa học, cấu trúc cơ bản của WDM gồm OTU (chuyển đổi bước sóng), OMU/ODU (ghép/tách bước sóng) và OA (khuếch đại quang); khối giám sát là OSC. OSU (Optical Service Unit) là board dịch vụ của OTN thế hệ mới, không phải thành phần cơ bản của WDM.", "conf": "Đáp án khóa học", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 34, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following are the basic principles for fault locating in the WDM system?", "options": [{"l": "A", "t": "Two-way first and then one-way"}, {"l": "B", "t": "Single-wavelength first and then multi-wavelength"}, {"l": "C", "t": "Outside first and then inside"}, {"l": "D", "t": "Network first and then NE"}], "correct": "ACD", "exp": "Nguyên tắc định vị lỗi WDM của Huawei: bên ngoài trước, bên trong sau; mạng trước, NE sau; hai chiều trước, một chiều sau; nhiều bước sóng trước, một bước sóng sau; cảnh báo mức cao trước, mức thấp sau. B đảo ngược thứ tự nên sai.", "conf": "Trung bình", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 35, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following statements about the possible causes of abnormal optical power are correct?", "options": [{"l": "A", "t": "Incorrect pigtail connection."}, {"l": "B", "t": "The OTU board or optical amplifier board fails or the performance deteriorates."}, {"l": "C", "t": "Line performance deterioration"}, {"l": "D", "t": "The device temperature is too high."}], "correct": "ABCD", "exp": "Các nguyên nhân gây công suất quang bất thường: đấu nhầm dây nhảy (pigtail), board OTU/OA bị hỏng hoặc suy giảm chất lượng, tuyến bị suy hao tăng, và nhiệt độ thiết bị quá cao (làm laser và bộ khuếch đại hoạt động lệch thông số).", "conf": "Trung bình", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 36, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "What are the advantages of erbium-doped fiber amplifiers?", "options": [{"l": "A", "t": "high energy conversion efficiency"}, {"l": "B", "t": "Stable gain feature"}, {"l": "C", "t": "High coupling efficiency"}, {"l": "D", "t": "High gain and high output power"}], "correct": "ABCD", "exp": "Ưu điểm của EDFA: hiệu suất chuyển đổi năng lượng bơm cao, gain ổn định (không nhạy với phân cực và nhiệt độ), hiệu suất ghép cao vì bản thân EDFA là sợi quang nên ghép trực tiếp với sợi truyền dẫn, gain và công suất đầu ra lớn. Ngoài ra EDFA có hệ số nhiễu thấp và băng rộng.", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 37, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "What are the disadvantages of erbium-doped fiber amplifiers?", "options": [{"l": "A", "t": "Low noise figure"}, {"l": "B", "t": "The gain range is fixed and limited."}, {"l": "C", "t": "gain is not flat"}, {"l": "D", "t": "Optical surge problem"}], "correct": "BCD", "exp": "Nhược điểm của EDFA: dải gain cố định và hẹp (chỉ băng C/L), gain không phẳng (cần bộ lọc làm phẳng gain), có hiện tượng optical surge (xung quang đột biến khi tín hiệu vào xuất hiện lại sau khi mất). Hệ số nhiễu thấp là ưu điểm, không phải nhược điểm.", "conf": "Cao", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 38, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following alarms can trigger the automatic switching of optical line protection?", "options": [{"l": "A", "t": "POWER_DIFF_OVER"}, {"l": "B", "t": "R_LOS"}, {"l": "C", "t": "MUT_LOS"}, {"l": "D", "t": "IN_PWR_LOW"}], "correct": "AC", "exp": "Theo đáp án khóa học, OLP tự động chuyển mạch khi có MUT_LOS (mất tín hiệu đầu vào line của kênh làm việc) hoặc POWER_DIFF_OVER (chênh lệch công suất thu giữa kênh chính và kênh dự phòng vượt ngưỡng, nếu cấu hình chuyển mạch theo chênh lệch công suất). R_LOS là cảnh báo mất tín hiệu ở cổng client/OTU, không phải điều kiện chuyển mạch của OLP. IN_PWR_LOW chỉ là cảnh báo công suất vào thấp.", "conf": "Đáp án khóa học", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 39, "topicId": 2, "topic": "Multiple choice (nhiều đáp án)", "question": "Which of the following boards can be used for cross-connection grooming with the N401 board?", "options": [{"l": "A", "t": "T206"}, {"l": "B", "t": "T402"}, {"l": "C", "t": "N210"}, {"l": "D", "t": "N401"}], "correct": "ABCD", "exp": "N401 là board line hỗ trợ ODUk đi qua mặt cross-connect tập trung. Các board tributary (T206, T402) và board line (N210, N401) đều đưa tín hiệu ODUk lên backplane, nên đều có thể cross-connect với N401, kể cả giữa hai board N401 với nhau.", "conf": "Thấp", "multiPick": true, "exhibits": [], "optImages": {}}, {"n": 40, "topicId": 3, "topic": "True / False", "question": "When the non-convergence OTU board processes standard OTN signals, the OTU board transmits the OTUk_BDI alarm back to the downstream after receiving the OTUk_TIM alarm on the client side.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "Khi phát hiện OTUk_TIM, board gửi tín hiệu OTUk_BDI ngược về phía upstream (trạm đầu xa) qua mào đầu SM. Theo hướng downstream, board chèn AIS. Câu nói 'gửi BDI về downstream' nên sai.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 41, "topicId": 3, "topic": "True / False", "question": "The gain flatness of the DAP board (with the TN520ACE101 OA module) must be less than or equal to 2 dB.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Theo chỉ tiêu bộ khuếch đại của Huawei, độ phẳng gain của board DAP (module OA TN520ACE101) yêu cầu ≤ 2 dB.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 42, "topicId": 3, "topic": "True / False", "question": "At a parallel FOADM site, services in the local dimension can be scheduled in any direction.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "FOADM (Fixed OADM) dạng song song có các cổng add/drop gắn cố định với từng hướng và từng bước sóng, nên dịch vụ nội hạt không thể điều hướng sang hướng bất kỳ. Muốn điều hướng linh hoạt phải dùng ROADM (colorless/directionless).", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 43, "topicId": 3, "topic": "True / False", "question": "Coherent systems do not need to consider dispersion compensation. Non-coherent systems need to consider dispersion compensation. If coherent and non-coherent services are transmitted together, dispersion compensation is preferentially performed based on the non-coherent requirements.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Hệ thống coherent bù CD bằng DSP nên không cần DCM. Hệ thống không coherent (10G/40G) thì bắt buộc phải bù tán sắc. Khi truyền hỗn hợp, phải thiết kế bù theo yêu cầu của dịch vụ không coherent, vì dịch vụ coherent vẫn chịu được.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 44, "topicId": 3, "topic": "True / False", "question": "One PW can carry only one CES service.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Trong PTN/MPLS, mỗi dịch vụ CES (ví dụ một E1 hoặc một nhóm timeslot) được đóng gói vào một PW riêng. Một PW chỉ mang một dịch vụ CES, còn nhiều PW có thể đi chung một tunnel.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 45, "topicId": 3, "topic": "True / False", "question": "The OptiXtrans E9624/OptiX OSN 9800 M24 subrack supports two cross-connection modes: 1:1 and 1:3. Compared with the 1:1 cross-connection mode, the 1:3 cross-connection mode increases the service grooming capacity and adapts to service boards with larger capacity.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Ở chế độ 1:3 có nhiều board cross-connect cùng chia tải hơn (3 board làm việc + 1 board dự phòng), nên dung lượng chuyển mạch lớn hơn chế độ 1:1 và hỗ trợ được các board dịch vụ dung lượng cao.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 46, "topicId": 3, "topic": "True / False", "question": "A Raman amplifier is applicable to a wide range of wavelengths. The gain range of the Raman amplifier can cover almost all wavelengths by adjusting the wavelength range of the pump light.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Đỉnh gain Raman nằm cách bước sóng bơm khoảng 13 THz (~100 nm). Vì vậy chỉ cần chọn bước sóng bơm phù hợp là có thể khuếch đại hầu như bất kỳ băng nào, không bị giới hạn ở băng C/L như EDFA.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 47, "topicId": 3, "topic": "True / False", "question": "When the replacement method is used, the objects to be replaced can be optical fibers, boards, flanges, optical attenuators, and power supply equipment.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Phương pháp thay thế là dùng linh kiện tốt thay cho linh kiện nghi bị lỗi (sợi quang, board, flange, suy hao quang, nguồn...) để khoanh vùng lỗi.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 48, "topicId": 3, "topic": "True / False", "question": "In the TCP/IP protocol, the transport layer defines the format and addressing mode of data packets, and is responsible for routing data packets on the network.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "Định dạng gói, đánh địa chỉ và định tuyến là chức năng của tầng Network/Internet (IP). Tầng Transport (TCP/UDP) lo truyền dữ liệu end-to-end, đánh số cổng, kiểm soát luồng và độ tin cậy.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 49, "topicId": 3, "topic": "True / False", "question": "The signal flow analysis method is used to locate the fault by checking the service flow in the faulty WDM system one by one.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Phương pháp phân tích luồng tín hiệu là đi theo đường đi của dịch vụ bị lỗi, kiểm tra lần lượt từng điểm (board, công suất, cảnh báo) để tìm ra vị trí lỗi.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 50, "topicId": 3, "topic": "True / False", "question": "The OptiXtrans DC908 chassis is classified into DC chassis and AC chassis.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "Theo đáp án khóa học là False. OptiXtrans DC908 không chia thành hai loại chassis AC và DC: chỉ có một loại chassis, nguồn AC hay DC được chọn bằng cách lắp module nguồn (PSU) tương ứng.", "conf": "Đáp án khóa học", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 51, "topicId": 3, "topic": "True / False", "question": "The intra-station power control (IPC) is used to detect intra-site fibers. When the intra-site fiber is cut, the output optical power of the OA board is automatically controlled to be less than or equal to 29 dBm.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "IPC giám sát sợi nhảy trong trạm. Khi phát hiện sợi trong trạm bị đứt, IPC hạ công suất đầu ra của OA xuống mức an toàn cho người (khoảng ≤ 10 dBm). 29 dBm là mức công suất cao, nguy hiểm cho mắt, không phải mức an toàn.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 52, "topicId": 3, "topic": "True / False", "question": "CEP services can be simulated based on SDH VC-4 and VC-12 signals.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "Theo đáp án khóa học là False. Trên thiết bị Huawei, dịch vụ CEP chỉ giả lập tín hiệu SDH bậc cao (VC-4). Tín hiệu bậc thấp như E1/VC-12 được truyền bằng dịch vụ CES, không dùng CEP.", "conf": "Đáp án khóa học", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 53, "topicId": 3, "topic": "True / False", "question": "When an OLA site functions as a non-gateway NE, it can also use the ESC for communication.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "ESC (Electrical Supervisory Channel) dùng byte mào đầu của board OTU, mà trạm OLA chỉ có bộ khuếch đại quang, không có OTU. Vì vậy OLA phải giao tiếp qua OSC.", "conf": "Trung bình", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 54, "topicId": 3, "topic": "True / False", "question": "Optical power is an important indicator of the WDM system and directly affects the transmission distance of signals. Therefore, the output optical power of a site should be as high as possible to ensure that signals can reach the opposite site.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "B", "exp": "Nếu công suất quá cao sẽ gây hiệu ứng phi tuyến (SPM, XPM, FWM, SRS), làm hỏng OSNR và có thể làm quá tải phía thu. Công suất cần đặt ở mức danh định, không phải càng cao càng tốt.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}, {"n": 55, "topicId": 3, "topic": "True / False", "question": "A universal line board supports the hybrid transmission of OTN, SDH, and packet services, or the transmission of one of the services.", "options": [{"l": "A", "t": "True"}, {"l": "B", "t": "False"}], "correct": "A", "exp": "Board line universal (ví dụ trên OSN 9800/E9600) có thể truyền hỗn hợp ODUk, VC (SDH) và gói trên cùng một cổng line, hoặc chỉ truyền một loại dịch vụ.", "conf": "Cao", "multiPick": false, "exhibits": [], "optImages": {}}];
+
+const KEY = 'huawei_wdm_practice1_v1';
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) { state = {}; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+let view = Q.slice();
+let idx  = 0;
+
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function st(n){ return state[n] || (state[n] = {pick:'', shown:false}); }
+function isMulti(q){ return q.multiPick || q.correct.length > 1; }
+function lab(q,x){ return q.topicId===3 ? x.split('').map(l=>q.options.find(o=>o.l===l).t).join(', ') : x.split('').join(', '); }
+function norm(s){ return s.split('').sort().join(''); }
+function graded(q){
+  const s = state[q.n];
+  if (!s || !s.shown || !s.pick) return null;
+  return norm(s.pick) === norm(q.correct);
+}
+
+/* ---------- filters ---------- */
+function applyFilters(){
+  const t = $('#tf').value, k = $('#sf').value.trim().toLowerCase(), m = $('#mf').value;
+  const cur = view[idx] ? view[idx].n : null;
+  view = Q.filter(q => {
+    if (t && q.topic !== t) return false;
+    if (k && !(q.question.toLowerCase().includes(k) ||
+               q.options.some(o => o.t.toLowerCase().includes(k)))) return false;
+    if (m === 'unanswered' && state[q.n] && state[q.n].pick) return false;
+    if (m === 'wrong'  && graded(q) !== false) return false;
+    if (m === 'multi'  && !isMulti(q)) return false;
+    if (m === 'key'    && q.conf !== 'Đáp án khóa học') return false;
+    return true;
+  });
+  const keep = view.findIndex(q => q.n === cur);
+  idx = keep >= 0 ? keep : 0;
+  render();
+}
+
+/* ---------- sidebar ---------- */
+function renderList(){
+  const L = $('#qlist');
+  $('#sideH').textContent = view.length + ' câu hỏi';
+  L.innerHTML = '';
+  view.forEach((q, i) => {
+    const g = graded(q), s = state[q.n];
+    const d = document.createElement('div');
+    d.className = 'qi' + (i === idx ? ' cur' : '') +
+                  (g === true ? ' right' : g === false ? ' wrong' : '') +
+                  (!s || !s.pick ? '' : (g === null ? ' seen' : ''));
+    d.innerHTML = '<span class="qn">' + q.n + '</span>' +
+                  '<span class="qt">' + esc(q.question.slice(0, 78)) + '</span>' +
+                  '<span class="dot"></span>';
+    d.onclick = () => { idx = i; render(); };
+    L.appendChild(d);
+  });
+  const cur = L.children[idx];
+  if (cur) cur.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- main ---------- */
+function render(){
+  const stage = $('#stage');
+  if (!view.length){
+    stage.innerHTML = '<div class="empty"><h2>Không có câu hỏi nào</h2><p>Thử đổi bộ lọc.</p></div>';
+    $('#pf').style.width = '0%'; renderList(); stats(); return;
+  }
+  const q = view[idx], s = st(q.n), multi = isMulti(q);
+  const picks = s.pick.split('');
+
+  let h = '<div class="qhead"><div>' +
+    '<div class="qnum">Câu ' + q.n + ' / ' + Q.length +
+    (multi ? '<span class="pill">Chọn nhiều đáp án</span>' : '') + '</div>' +
+    '<div class="qsub">' + (q.conf ? 'Độ tin cậy: ' + esc(q.conf) : '') + '</div></div>' +
+    '<span class="tag">' + esc(q.topic) + '</span></div>';
+
+  h += '<div class="qtext">' + esc(q.question) + '</div>';
+
+  q.exhibits.forEach(src => {
+    h += '<div class="exhibit"><div class="cap">Exhibit</div>' +
+         '<img src="' + src + '" onclick="zoom(this.src)" alt="Exhibit"></div>';
+  });
+
+  h += '<div class="opts">';
+  q.options.forEach(o => {
+    const on  = picks.includes(o.l);
+    const isC = q.correct.includes(o.l);
+    let cls = 'opt';
+    if (s.shown){ if (isC) cls += ' right'; else if (on) cls += ' wrong'; }
+    else if (on) cls += ' picked';
+
+    const body = q.optImages[o.l]
+      ? '<img src="' + q.optImages[o.l] + '" onclick="event.preventDefault();zoom(this.src)" alt="Đáp án ' + o.l + '">'
+      : esc(o.t);
+
+    h += '<label class="' + cls + '">' +
+         '<input type="' + (multi ? 'checkbox' : 'radio') + '" name="o' + q.n + '" value="' + o.l + '"' +
+         (on ? ' checked' : '') + ' onchange="pick(' + q.n + ',\'' + o.l + '\',this.checked)">' +
+         '<span class="ol">' + o.l + '.</span><span class="ot">' + body + '</span>' +
+         (s.shown && isC ? '<span class="tick g">Đúng</span>' : '') +
+         (s.shown && on && !isC ? '<span class="tick r">Sai</span>' : '') +
+         '</label>';
+  });
+  h += '</div>';
+
+  h += '<div class="acts">' +
+       '<button class="btn btn-p" onclick="toggle(' + q.n + ')">' +
+       (s.shown ? 'Ẩn đáp án' : 'Kiểm tra / Xem đáp án') + '</button>' +
+       '<button class="btn btn-o" onclick="clr(' + q.n + ')">Làm lại câu này</button>' +
+       '<button class="btn btn-d" onclick="clrAll()">Xoá toàn bộ tiến độ</button></div>';
+
+  if (s.shown){
+    const ok = s.pick && norm(s.pick) === norm(q.correct);
+    const cls = !s.pick ? 'n' : ok ? 'g' : 'r';
+    h += '<div class="result ' + cls + '">' +
+         '<div class="hd">' + (!s.pick ? 'Chưa chọn đáp án' : ok ? '✓ Chính xác' : '✗ Chưa đúng') + '</div>' +
+         '<div>Đáp án đúng: <b>' + lab(q,q.correct) + '</b></div>' +
+         (s.pick ? '<div>Bạn chọn: <b>' + lab(q,s.pick) + '</b></div>' : '') +
+         (q.exp ? '<div class="exp"><b>Giải thích:</b> ' + esc(q.exp) + '</div>' : '') +
+         '</div>';
+  }
+
+  h += '<div class="nav">' +
+       '<button class="btn btn-o" onclick="go(-1)"' + (idx === 0 ? ' disabled' : '') + '>← Câu trước</button>' +
+       '<button class="btn btn-o" onclick="go(1)"' + (idx === view.length - 1 ? ' disabled' : '') + '>Câu sau →</button>' +
+       '</div>';
+
+  stage.innerHTML = h;
+  $('#pf').style.width = ((idx + 1) / view.length * 100) + '%';
+  renderList(); stats();
+}
+
+/* ---------- actions ---------- */
+function pick(n, letter, on){
+  const q = Q.find(x => x.n === n), s = st(n);
+  if (isMulti(q)){
+    let p = s.pick.split('').filter(c => c !== letter);
+    if (on){
+      p.push(letter);
+      p.sort();
+    }
+    s.pick = p.join('');
+  } else {
+    s.pick = on ? letter : '';
+  }
+  save(); render();
+}
+function toggle(n){ const s = st(n); s.shown = !s.shown; save(); render(); }
+function clr(n){ delete state[n]; save(); render(); }
+function clrAll(){
+  if (!confirm('Xoá toàn bộ đáp án đã chọn và tiến độ?')) return;
+  state = {}; save(); render();
+}
+function go(d){
+  const t = idx + d;
+  if (t >= 0 && t < view.length){ idx = t; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+}
+function zoom(src){ $('#lbi').src = src; $('#lb').classList.add('on'); }
+$('#lb').onclick = () => $('#lb').classList.remove('on');
+
+function stats(){
+  let ok = 0, bad = 0;
+  Q.forEach(q => { const g = graded(q); if (g === true) ok++; else if (g === false) bad++; });
+  $('#cOk').textContent = ok;
+  $('#cBad').textContent = bad;
+  $('#cPct').textContent = (ok + bad ? Math.round(ok / (ok + bad) * 100) : 0) + '%';
+  $('#cPos').textContent = (view.length ? idx + 1 : 0) + '/' + view.length;
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft')  { go(-1); return; }
+  if (e.key === 'ArrowRight') { go(1);  return; }
+  if (!view.length) return;
+  const q = view[idx];
+  if (e.key === 'Enter'){ toggle(q.n); return; }
+  const L = e.key.toUpperCase();
+  if (/^[A-F]$/.test(L) && q.options.some(o => o.l === L)){
+    const on = !st(q.n).pick.includes(L);
+    pick(q.n, L, isMulti(q) ? on : true);
+  }
+});
+
+/* ---------- init ---------- */
+[...new Set(Q.map(q => q.topic))].forEach(t => {
+  const o = document.createElement('option'); o.value = t; o.textContent = t;
+  $('#tf').appendChild(o);
+});
+$('#tf').onchange = applyFilters;
+$('#mf').onchange = applyFilters;
+$('#sf').oninput  = applyFilters;
+$('#tgl').onclick = () => $('#side').classList.toggle('hide');
+
+render();
+</script>
+</body>
+</html>
