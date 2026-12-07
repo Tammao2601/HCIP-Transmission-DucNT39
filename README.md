@@ -1,4 +1,4 @@
-# Huawei WDM/OTN – Practice 1
+# HCIP-Test
 
 Trang luyện thi 55 câu (1 đáp án / nhiều đáp án / Đúng-Sai) kèm giải thích tiếng Việt.
 Là một file HTML tĩnh duy nhất (`index.html`), không cần build.
