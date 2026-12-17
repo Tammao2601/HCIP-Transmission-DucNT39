@@ -167,7 +167,8 @@ footer{padding:14px 20px;background:#f6f8fc;border-top:1px solid var(--line);
   .bar.open .more{display:flex}
   .more>div{flex:1 1 45%;min-width:0}
   .more select,.more input{width:100%}
-  .more .btn{flex:1}
+  .more .btn{flex:1 1 30%;white-space:nowrap;padding:9px 4px;font-size:.84rem}
+  .more>div:has(#mf){flex-basis:100%}
   .chips{width:100%;flex-wrap:nowrap;gap:6px;margin:0}
   .chip{flex:1;min-width:0;padding:3px 4px;display:flex;gap:5px;align-items:baseline;justify-content:center}
   .chip .k{font-size:.62rem}
@@ -294,6 +295,7 @@ input.fill.wrong{border-color:var(--bad);background:var(--bad-bg)}
         <option value="flag">Cần xem lại</option>
       </select></div>
     <button class="btn btn-o" id="shf" title="Trộn thứ tự câu">&#8645; Trộn câu</button>
+    <button class="btn btn-o" id="shfO" title="Đảo thứ tự phương án A/B/C/D của từng câu">&#8644; Trộn đáp án</button>
     <button class="btn btn-d mob" id="clrM">Xoá tiến độ</button>
     </div>
     <div class="spacer chips">
@@ -341,6 +343,27 @@ try {
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
 
 let view = Q.slice(), idx = 0, shuffled = false;
+/* trộn đáp án trong luyện tập: lưu thứ tự để không đổi mỗi lần vẽ lại */
+const OL = 'ABCDE';
+if (!state.__opt) state.__opt = {on:false, ord:{}};
+const canShuf = q => q.type !== 'True/False' && q.type !== 'Fill';
+function optOrder(q){
+  const base = q.options.map(o => o.l);
+  if (!state.__opt.on || !canShuf(q)) return base;
+  let o = state.__opt.ord[q.id];
+  if (!o || o.length !== base.length || o.some(l => !base.includes(l))){
+    o = base.slice(); for (let i = o.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [o[i],o[j]] = [o[j],o[i]]; }
+    state.__opt.ord[q.id] = o; save();
+  }
+  return o;
+}
+/* chữ cái gốc -> chữ cái đang hiển thị */
+function shown(q, x){
+  if (!x) return '';
+  if (q.type === 'True/False' || q.type === 'Fill') return lab(q, x);
+  const o = optOrder(q);
+  return x.split('').map(l => OL[o.indexOf(l)]).sort().join(', ');
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const byId = id => Q.find(q => q.id === id);
@@ -434,7 +457,8 @@ function render(){
          ' oninput="fillSet(\'' + q.id + '\',this.value)" onkeydown="if(event.key===\'Enter\'){toggle(\'' + q.id + '\')}"></div>';
   }
   h += '<div class="opts">';
-  q.options.forEach(o => {
+  optOrder(q).forEach((L0, k) => {
+    const o = q.options.find(z => z.l === L0);
     const on  = picks.includes(o.l);
     const isC = q.correct.includes(o.l);
     let cls = 'opt';
@@ -443,7 +467,7 @@ function render(){
     h += '<label class="' + cls + '">' +
          '<input type="' + (multi ? 'checkbox' : 'radio') + '" name="o' + q.id + '" value="' + o.l + '"' +
          (on ? ' checked' : '') + ' onchange="pick(\'' + q.id + '\',\'' + o.l + '\',this.checked)">' +
-         '<span class="ol">' + o.l + '.</span><span class="ot">' + esc(o.t) + '</span>' +
+         '<span class="ol">' + OL[k] + '.</span><span class="ot">' + esc(o.t) + '</span>' +
          (s.shown && isC ? '<span class="tick g">Đúng</span>' : '') +
          (s.shown && on && !isC ? '<span class="tick r">Sai</span>' : '') +
          '</label>';
@@ -462,8 +486,8 @@ function render(){
     const notes = q.note && !q.flag ? q.note : '';
     h += '<div class="result ' + cls + '">' +
          '<div class="hd">' + (!s.pick ? 'Chưa chọn đáp án' : ok ? '✓ Chính xác' : '✗ Chưa đúng') + '</div>' +
-         '<div>Đáp án đúng: <b>' + lab(q,q.correct) + '</b></div>' +
-         (s.pick ? '<div>Bạn chọn: <b>' + lab(q,s.pick) + '</b></div>' : '') +
+         '<div>Đáp án đúng: <b>' + shown(q,q.correct) + '</b></div>' +
+         (s.pick ? '<div>Bạn chọn: <b>' + shown(q,s.pick) + '</b></div>' : '') +
          (q.exp ? '<div class="exp"><b>Giải thích:</b> ' + esc(q.exp) + '</div>' : '') +
          (q.dup || notes ? '<div class="meta">' + (q.dup ? 'Câu này cũng có ở: ' + esc(q.dup) : '') +
             (q.dup && notes ? ' &middot; ' : '') + esc(notes) + '</div>' : '') +
@@ -530,8 +554,9 @@ document.addEventListener('keydown', e => {
   if (!view.length) return;
   const q = view[idx];
   if (e.key === 'Enter'){ toggle(q.id); return; }
-  const L = e.key.toUpperCase();
-  if (/^[A-E]$/.test(L) && q.options.some(o => o.l === L)){
+  const D = e.key.toUpperCase();
+  const L = /^[A-E]$/.test(D) ? optOrder(q)[OL.indexOf(D)] : null;
+  if (L && q.options.some(o => o.l === L)){
     const on = !st(q.id).pick.includes(L);
     pick(q.id, L, isMulti(q) ? on : true);
   }
@@ -795,6 +820,19 @@ $('#stage').addEventListener('touchend', e => {
   tx = null;
 }, {passive:true});
 if (isMob()) $('#side').classList.add('hide');
+function shfOLabel(){
+  const on = state.__opt.on; $('#shfO').classList.toggle('on', on);
+  $('#shfO').innerHTML = on ? '&#8644; Bỏ trộn đáp án' : '&#8644; Trộn đáp án';
+}
+$('#shfO').onclick = () => {
+  state.__opt.on = !state.__opt.on;
+  if (state.__opt.on){
+    /* mỗi lần bật: xáo lại các câu của đề đang chọn */
+    scope().forEach(q => delete state.__opt.ord[q.id]);
+  }
+  save(); shfOLabel(); render();
+};
+shfOLabel();
 $('#shf').onclick = () => {
   shuffled = !shuffled; $('#shf').classList.toggle('on', shuffled);
   $('#shf').innerHTML = shuffled ? '&#8645; Bỏ trộn' : '&#8645; Trộn câu';
